@@ -5,7 +5,7 @@ local ADDON, ns = ...
 --
 -- Public API, global TrepDB (treat every table as read-only):
 --   TrepDB.schema        number. Bumped only when the shape of the data changes in a way readers must know about.
---   TrepDB.version       this addon's version (its TOC Version, the build date)
+--   TrepDB.version       this addon's version (its TOC Version, major.minor.patch)
 --   TrepDB.built         date the data was built (YYYY-MM-DD)
 --   TrepDB.sources       { name = version string } of each data source
 --   TrepDB.Data()        the data table:
