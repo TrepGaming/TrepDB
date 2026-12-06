@@ -2,7 +2,10 @@
 """Rebuilds TrepDB's data files from their sources, and bumps the version only when the data changed.
 
 Usage (from the repository root):
-  python3 -I tools/rebuild.py [--scratch DIR] [--fdbnet-zip PATH] [--version YYYY.MM.DD]
+  python3 -I tools/rebuild.py [--scratch DIR] [--fdbnet-zip PATH] [--version X.Y.Z]
+
+When the data changed it also bumps the patch version in TrepDB.toc (or uses --version), replaces CHANGELOG.md
+with this version's notes and adds the same section to the top of HISTORY.md (SOP release rules).
 
 Sources (all fetched fresh into the scratch folder):
   - Polestar (github.com/fitzforge/polestar, GPL-3.0): herb/ore spawns, yields, era map frames   -> gen_gather.py
@@ -63,11 +66,38 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
+def bump_patch(v):
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", v.strip())
+    if not m:
+        raise SystemExit("TrepDB.toc version %r is not major.minor.patch; pass --version" % v)
+    return "%s.%s.%d" % (m.group(1), m.group(2), int(m.group(3)) + 1)
+
+
+def check_summary():
+    """Runs tools/check.lua and returns its summary line, e.g. 'schema 1, 53 kinds, 1329 routes, ...'."""
+    r = subprocess.run(["lua5.1", os.path.join(TOOLS, "check.lua")], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("tools/check.lua failed:\n" + r.stdout + r.stderr)
+    m = re.search(r"TrepDB ok: (.*)", r.stdout)
+    return m.group(1).strip() if m else "?"
+
+
+def write_notes(version, before, after, fdbnet_label, fdb_label):
+    section = ("## v%s\n\n"
+               "- Data update from the latest sources (%s, %s, Polestar).\n"
+               "- Now: %s (was: %s).\n") % (version, fdbnet_label, fdb_label, after, before)
+    open(os.path.join(ROOT, "CHANGELOG.md"), "w").write(section)
+    hist = os.path.join(ROOT, "HISTORY.md")
+    old = open(hist).read() if os.path.exists(hist) else "# History\n"
+    head, sep, rest = old.partition("\n")
+    open(hist, "w").write(head + "\n\n" + section + ("\n" + rest.lstrip("\n") if rest.strip() else ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scratch", default=os.path.join(ROOT, "scratch"))
     ap.add_argument("--fdbnet-zip")
-    ap.add_argument("--version", default=datetime.date.today().strftime("%Y.%m.%d"))
+    ap.add_argument("--version", help="version to release; default: current TOC version with the patch number + 1")
     a = ap.parse_args()
     if os.path.isdir(a.scratch):
         shutil.rmtree(a.scratch)   # always fetch fresh sources
@@ -92,6 +122,7 @@ def main():
     run([sys.executable, "-I", os.path.join(TOOLS, "gen_beasts.py"), a.scratch, bjson, os.path.join(out, "Data_Beasts.lua")])
 
     # 3. Compare with the files in the repository.
+    before = check_summary()
     changed = False
     for name in ("Data_Nodes.lua", "Data_Beasts.lua"):
         dst = os.path.join(ROOT, name)
@@ -107,13 +138,17 @@ def main():
             json.dumps(datetime.date.today().isoformat()), json.dumps(fdbnet_label), json.dumps("forever-db build " + fdb_build))
         open(os.path.join(ROOT, "Data_Meta.lua"), "w").write(meta)
         toc = os.path.join(ROOT, "TrepDB.toc")
-        text = re.sub(r"(?m)^## Version: .*$", "## Version: " + a.version, open(toc).read())
-        open(toc, "w").write(text)
+        text = open(toc).read()
+        if not a.version:
+            a.version = bump_patch(re.search(r"(?m)^## Version: *(\S+)", text).group(1))
+        open(toc, "w").write(re.sub(r"(?m)^## Version: .*$", "## Version: " + a.version, text))
+        after = check_summary()   # raises if the new data doesn't load
+        write_notes(a.version, before, after, fdbnet_label, "forever-db build " + fdb_build)
     print("changed=%s" % ("true" if changed else "false"))
     gh = os.environ.get("GITHUB_OUTPUT")
     if gh:
         with open(gh, "a") as f:
-            f.write("changed=%s\nversion=%s\n" % ("true" if changed else "false", a.version))
+            f.write("changed=%s\nversion=%s\n" % ("true" if changed else "false", a.version or ""))
 
 
 if __name__ == "__main__":

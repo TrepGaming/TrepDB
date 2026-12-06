@@ -1,6 +1,12 @@
 package-as: TrepDB
 
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 ignore:
-  - tools
+  - README.md
+  - HISTORY.md
   - .github
   - .gitignore
+  - tools

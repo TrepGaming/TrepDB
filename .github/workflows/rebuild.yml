@@ -1,21 +1,30 @@
-# Weekly: rebuild TrepDB's data from its sources. If the data changed, bump the version, commit, tag and
-# upload the addon to CurseForge as a beta with BigWigs Packager. Nothing happens when the data is unchanged.
+# Daily: rebuild TrepDB's data from its sources. Only when the data changed: bump the patch version, write
+# CHANGELOG.md/HISTORY.md, check the addon loads, push the data-only commit to main and create the GitHub release,
+# which the CurseForge webhook publishes. Nothing happens when the data is unchanged.
 #
-# Repository secrets needed:
-#   CF_CORE_API_KEY  CurseForge Core API key (console.curseforge.com), to download ForeverDB.net's latest release
-#   CF_API_KEY       CurseForge upload token (curseforge.com > account > API tokens), for BigWigs Packager
-# TrepDB.toc needs "## X-Curse-Project-ID: <id>" once the CurseForge project exists.
-# OFF until then: the job only runs when the repository variable TREPDB_AUTOBUILD is "true"
-# (Settings > Secrets and variables > Actions > Variables).
+# Pushes made with GITHUB_TOKEN don't start other workflows, so release.yml won't run for this push; the release step
+# below does the same thing (same zip, same tag, same "skip if already released" check).
+#
+# Repository secret: CF_CORE_API_KEY  CurseForge Core API key, to download ForeverDB.net's latest release.
+# OFF unless the repository variable TREPDB_AUTOBUILD is "true" (Settings > Secrets and variables > Actions > Variables).
 name: Rebuild data
 
 on:
   schedule:
-    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+    - cron: "17 6 * * *"   # daily 06:17 UTC
   workflow_dispatch: {}
 
 permissions:
   contents: write
+
+concurrency:
+  group: trepdb-rebuild
+  cancel-in-progress: false
+
+env:
+  TOC: TrepDB.toc
+  FOLDER: TrepDB
+  ZIP: TrepDB.zip
 
 jobs:
   rebuild:
@@ -24,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: main
 
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.1
@@ -43,20 +52,27 @@ jobs:
         if: steps.rebuild.outputs.changed == 'true'
         run: lua5.1 tools/check.lua
 
-      - name: Commit and tag
+      - name: Commit data-only changes and push to main
         if: steps.rebuild.outputs.changed == 'true'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Data_Nodes.lua Data_Beasts.lua Data_Meta.lua TrepDB.toc
-          git commit -m "Data rebuild ${{ steps.rebuild.outputs.version }}"
-          git tag "v${{ steps.rebuild.outputs.version }}-beta"
-          git push origin HEAD --tags
+          git config user.name "TrepGaming"
+          git config user.email "97402980+TrepGaming@users.noreply.github.com"
+          git add Data_Nodes.lua Data_Beasts.lua Data_Meta.lua TrepDB.toc CHANGELOG.md HISTORY.md
+          # Refuse to publish anything but data: every other file must be untouched.
+          if [ -n "$(git status --porcelain --untracked-files=no | grep -v '^M  \(Data_Nodes.lua\|Data_Beasts.lua\|Data_Meta.lua\|TrepDB.toc\|CHANGELOG.md\|HISTORY.md\)$')" ]; then
+            git status --porcelain; echo "Unexpected changes; not publishing."; exit 1
+          fi
+          git commit -m "Data update v${{ steps.rebuild.outputs.version }}"
+          git push origin HEAD:main
 
-      # Tags pushed with GITHUB_TOKEN don't start other workflows, so the release runs here.
-      - name: Package and upload to CurseForge (beta)
+      - name: Create the release (CurseForge webhook publishes it)
         if: steps.rebuild.outputs.changed == 'true'
-        uses: BigWigsMods/packager@v2
         env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.rebuild.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already released"; exit 0; fi
+          git archive --format=zip --prefix="$FOLDER/" -o "$ZIP" HEAD -- . \
+            ':!README.md' ':!HISTORY.md' ':!.github' ':!.gitignore' ':!.pkgmeta' ':!tools'
+          gh release create "$TAG" "$ZIP" --target "$(git rev-parse HEAD)" \
+            --title "$FOLDER $TAG" --notes-file CHANGELOG.md

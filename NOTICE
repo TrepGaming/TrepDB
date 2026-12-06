@@ -1,0 +1,17 @@
+TrepDB - gathering data for World of Warcraft: Forever
+Copyright (C) 2026 TrepGaming. Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Data and sources
+- Data from ForeverDB.net (https://foreverdb.net): beast spots, including spots players saw in WoW Forever, from
+  ForeverDB.net's addon (GPL-3.0 with an additional attribution term under section 7(b)). Data_Beasts.lua keeps its
+  "-- Data: ForeverDB.net (https://foreverdb.net)" line.
+- Polestar (github.com/fitzforge/polestar, GPL-3.0): herb and ore spawn points recorded on Forever, how often each is up,
+  respawns, yields per node, skins per beast level, Era map bounds.
+- Drop Tables contributors, https://github.com/valcheffnet/DropTables (CC BY-SA 4.0): skin chances counted on Forever,
+  via forever-db (github.com/foreverfraddons/forever-db, GPL-3.0).
+- CMaNGOS classic-db (github.com/cmangos/classic-db, GPL-3.0): beast levels, ranks, loot tables and Classic spawns where
+  the sources above have nothing.
+- Herbalism and mining skill thresholds: warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
+
+World of Warcraft is a trademark of Blizzard Entertainment, Inc. TrepDB is not affiliated with or endorsed by
+Blizzard Entertainment, ForeverDB.net or the other projects above.

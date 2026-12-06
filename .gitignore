@@ -1,3 +1,5 @@
-scratch/
-__pycache__/
 *.zip
+.DS_Store
+Thumbs.db
+__pycache__/
+scratch/
