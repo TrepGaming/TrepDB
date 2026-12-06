@@ -1,0 +1,62 @@
+# Weekly: rebuild TrepDB's data from its sources. If the data changed, bump the version, commit, tag and
+# upload the addon to CurseForge as a beta with BigWigs Packager. Nothing happens when the data is unchanged.
+#
+# Repository secrets needed:
+#   CF_CORE_API_KEY  CurseForge Core API key (console.curseforge.com), to download ForeverDB.net's latest release
+#   CF_API_KEY       CurseForge upload token (curseforge.com > account > API tokens), for BigWigs Packager
+# TrepDB.toc needs "## X-Curse-Project-ID: <id>" once the CurseForge project exists.
+# OFF until then: the job only runs when the repository variable TREPDB_AUTOBUILD is "true"
+# (Settings > Secrets and variables > Actions > Variables).
+name: Rebuild data
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    if: ${{ vars.TREPDB_AUTOBUILD == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild data
+        id: rebuild
+        env:
+          CF_CORE_API_KEY: ${{ secrets.CF_CORE_API_KEY }}
+        run: python3 -I tools/rebuild.py --scratch "$RUNNER_TEMP/trepdb"
+
+      - name: Check the addon loads
+        if: steps.rebuild.outputs.changed == 'true'
+        run: lua5.1 tools/check.lua
+
+      - name: Commit and tag
+        if: steps.rebuild.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Data_Nodes.lua Data_Beasts.lua Data_Meta.lua TrepDB.toc
+          git commit -m "Data rebuild ${{ steps.rebuild.outputs.version }}"
+          git tag "v${{ steps.rebuild.outputs.version }}-beta"
+          git push origin HEAD --tags
+
+      # Tags pushed with GITHUB_TOKEN don't start other workflows, so the release runs here.
+      - name: Package and upload to CurseForge (beta)
+        if: steps.rebuild.outputs.changed == 'true'
+        uses: BigWigsMods/packager@v2
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
