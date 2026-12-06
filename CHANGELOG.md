@@ -1,6 +1,4 @@
-## v1.0.0
+## v1.0.1
 
-- First public release.
-- Herb and ore spawn points and farming routes for WoW Forever zones, including the Forever-only zones.
-- Beasts to skin, where they spawn, and their leather and hide chances.
-- Used by TrepGathering; it reads this data through a versioned API and keeps working without it.
+- Data update from the latest sources (ForeverDB 0.88.0 (CurseForge file 10077690), forever-db build 2026-12-05, Polestar).
+- Now: schema 1, 53 kinds, 1329 routes, 773 beasts, 28 skin items (was: schema 1, 53 kinds, 1329 routes, 773 beasts, 28 skin items).
