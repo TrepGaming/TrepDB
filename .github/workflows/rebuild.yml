@@ -73,6 +73,6 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already released"; exit 0; fi
           git archive --format=zip --prefix="$FOLDER/" -o "$ZIP" HEAD -- . \
-            ':!README.md' ':!HISTORY.md' ':!.github' ':!.gitignore' ':!.pkgmeta' ':!tools'
+            ':!README.md' ':!HISTORY.md' ':!.github' ':!.gitignore' ':!.pkgmeta' ':!tools' ':!docs'
           gh release create "$TAG" "$ZIP" --target "$(git rev-parse HEAD)" \
             --title "$FOLDER $TAG" --notes-file CHANGELOG.md

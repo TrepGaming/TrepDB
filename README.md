@@ -7,8 +7,9 @@ the best places to farm each herb, ore, leather and hide.
 The data is rebuilt every day from the sources below, and a new version is released only when something changed, so
 keep it updated with the CurseForge app.
 
-For addon authors: the data is exposed through the global `TrepDB` (`TrepDB.schema`, `TrepDB.version`, `TrepDB.built`,
-`TrepDB.Get(name)`). See `Core.lua`. No frames, events or saved variables.
+For addon authors: the data is exposed through the global `TrepDB`. The full developer guide (API, data format,
+versioning promises, how to integrate and degrade, sources and licences, the daily rebuild) is
+[docs/API.md](docs/API.md).
 
 ## Data and credits
 - **Data from ForeverDB.net (https://foreverdb.net)**: beast spots, including spots players saw in WoW Forever.
