@@ -1,35 +1,59 @@
 # TrepDB
 
-Gathering data for **WoW Forever**: herb and ore spawn points and farming routes, beasts to skin with their spots and
-leather and hide chances. It has no window of its own. Install it alongside **TrepGathering**, which uses it to rank
-the best places to farm each herb, ore, leather and hide.
+**Gathering data for WoW Forever.** Herb and ore spawn points, farming routes, and beasts to skin with their leather and hide chances, all in one shared database for Trep addons.
 
-The data is rebuilt every day from the sources below, and a new version is released only when something changed, so
-keep it updated with the CurseForge app.
+TrepDB has no window, no settings and no slash commands. It loads its data and waits for an addon that uses it.
 
-For addon authors: the data is exposed through the global `TrepDB`. The full developer guide (API, data format,
-versioning promises, how to integrate and degrade, sources and licences, the daily rebuild) is
-[docs/API.md](docs/API.md).
+## Who needs it
+
+- **Players:** install it next to **TrepGathering**, which uses it to rank the best places to farm each herb, ore, leather and hide. TrepGathering still loads without TrepDB, but its farming suggestions come from this data.
+- **Addon authors:** read the data through the global `TrepDB` (see *For addon authors* below).
+
+Keep it updated with the CurseForge app. When the sources change, TrepDB is rebuilt and released as a new version.
+
+## What's inside
+
+- **Herbs and ore:** every node type with its Forever skill levels (orange, yellow, green, grey), spawn counts and average yield per node, including rare drops.
+- **Farming routes:** one loop per zone and node type, plus smaller sub-area loops, with how many nodes are expected to be up at once and the respawn time.
+- **Forever zones:** the original zones plus the Forever-only ones, such as Riverglades and Zephras Isle.
+- **Skinning:** skinnable beasts with where they spawn, their levels, respawn times, and leather and hide chances counted on Forever.
+
+## Known gaps
+
+- Devilsaurs are missing from the source data, so they don't appear yet.
+- Real node respawn timers and competition from other players are not known; route numbers are estimates from recorded data.
+
+## For addon authors
+
+Add TrepDB as an optional dependency and never require it:
+
+```
+## OptionalDeps: TrepDB
+```
+
+Then read it through the global table (treat everything as read-only):
+
+```lua
+if TrepDB and TrepDB.schema == 1 then
+    local routes = TrepDB.Get("routes")
+end
+```
+
+The full developer guide covers the API, the data format, versioning and compatibility promises, how to degrade when TrepDB is missing or newer, the sources and licences, and how the data is rebuilt:
+https://github.com/TrepGaming/TrepDB/blob/main/docs/API.md
 
 ## Data and credits
-- **Data from ForeverDB.net (https://foreverdb.net)**: beast spots, including spots players saw in WoW Forever.
-- **Polestar** (github.com/fitzforge/polestar, GPL-3.0): herb and ore spawn points recorded on Forever, respawns, yields.
-- **Drop Tables contributors, https://github.com/valcheffnet/DropTables** (CC BY-SA 4.0): skin chances counted on Forever,
-  via **forever-db** (github.com/foreverfraddons/forever-db, GPL-3.0).
-- **CMaNGOS classic-db** (github.com/cmangos/classic-db, GPL-3.0): beast levels, loot tables and Classic spawns.
-- Skill thresholds: warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
 
-See NOTICE for details. License: GPL-3.0. World of Warcraft is a trademark of Blizzard Entertainment.
+- **Data from ForeverDB.net (https://foreverdb.net):** beast spots, including spots players saw in WoW Forever.
+- **Polestar** (https://github.com/fitzforge/polestar, GPL-3.0): herb and ore spawn points recorded on Forever, respawns and yields.
+- **Drop Tables contributors, https://github.com/valcheffnet/DropTables** (CC BY-SA 4.0): skin chances counted on Forever, via **forever-db** (https://github.com/foreverfraddons/forever-db, GPL-3.0).
+- **CMaNGOS classic-db** (https://github.com/cmangos/classic-db, GPL-3.0): beast levels, loot tables and Classic spawns.
+- **Skill thresholds:** warcraft.wiki.gg Forever herbalism and mining pages (CC BY-SA 4.0).
 
-## Maintainers: daily data job
-`.github/workflows/rebuild.yml` runs daily at 06:17 UTC (and on demand). It runs `tools/rebuild.py`, which fetches every
-source fresh and rebuilds `Data_Nodes.lua` and `Data_Beasts.lua`. Only when the data changed does it bump the patch
-version in `TrepDB.toc`, write `CHANGELOG.md` and the top of `HISTORY.md`, check the files load (`tools/check.lua`), push
-to `main` and create the GitHub release `v<version>`, which the CurseForge webhook publishes. It commits only the data
-files, the TOC, CHANGELOG.md and HISTORY.md. Code changes still go through a branch and a manual push.
+Full details are in the NOTICE file that ships with the addon.
 
-- Secret `CF_CORE_API_KEY`: CurseForge Core API key (console.curseforge.com), to download ForeverDB.net's latest release.
-- The job runs only when the repository variable `TREPDB_AUTOBUILD` is `true` (Settings > Secrets and variables >
-  Actions > Variables).
+## License
 
-Local run: `python3 -I tools/rebuild.py --fdbnet-zip <ForeverDB.net release zip>` (needs Python 3 and lua5.1).
+GPL-3.0. Source: https://github.com/TrepGaming/TrepDB
+
+World of Warcraft is a trademark of Blizzard Entertainment, Inc. TrepDB is not affiliated with or endorsed by Blizzard Entertainment, ForeverDB.net or the other projects above.
