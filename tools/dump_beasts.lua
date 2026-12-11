@@ -1,8 +1,15 @@
--- Usage: lua5.1 dump_beasts.lua <forever-db ForeverDB_4.lua> <ForeverDB.net Data/Gather.lua> <out.json>
+-- Usage: lua5.1 dump_beasts.lua <ForeverDB.net Data/Gather.lua> <out.json> <forever-db ForeverDB*.lua> [...]
 -- Dumps forever-db's skin/resp tables and ForeverDB.net's skinnable-beast spots as JSON for gen_beasts.py.
-local fdb4, gather, out = arg[1], arg[2], arg[3]
+-- Pass every forever-db file its TOC lists: its slicer moves tables between ForeverDB_N.lua files.
+local gather, out = arg[1], arg[2]
+assert(arg[3], "usage: lua5.1 dump_beasts.lua <Gather.lua> <out.json> <forever-db ForeverDB*.lua> [...]")
 ForeverDB = {}
-assert(loadfile(fdb4))()
+for i = 3, #arg do assert(loadfile(arg[i]))() end
+for _, t in ipairs({ "skin", "resp" }) do
+  if type(ForeverDB[t]) ~= "table" or next(ForeverDB[t]) == nil then
+    error("forever-db table '" .. t .. "' is missing or empty in the files given; has forever-db changed its format?")
+  end
+end
 local ns = {}
 assert(loadfile(gather))("ForeverDB", ns)
 local function enc(v)

@@ -34,6 +34,9 @@ def decode(s):
 
 def main(scratch, bjson, out):
     d = json.load(open(bjson))
+    for t in ("skin", "resp", "beasts", "spots"):
+        if not d.get(t):
+            sys.exit("beasts.json has no '%s' table: a source changed its format (see dump_beasts.lua)" % t)
     sql = os.path.join(scratch, "classicdb.sql")
     CI = gg.CI
     ct = {}

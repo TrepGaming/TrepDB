@@ -11,6 +11,7 @@ Sources (all fetched fresh into the scratch folder):
   - Polestar (github.com/fitzforge/polestar, GPL-3.0): herb/ore spawns, yields, era map frames   -> gen_gather.py
   - CMaNGOS classic-db (GPL-3.0): beasts, loot tables, Classic spawns                             -> gen_gather.py, gen_beasts.py
   - forever-db (github.com/foreverfraddons/forever-db, GPL-3.0): skin chances counted on Forever   -> dump_beasts.lua
+    Every Lua file its ForeverDB.toc lists is downloaded, because its slicer moves tables between files.
   - ForeverDB.net's addon (CurseForge project 1725334, GPL-3.0 + attribution): beast spots         -> dump_beasts.lua
     Downloaded with the CurseForge Core API when CF_CORE_API_KEY is set, or pass --fdbnet-zip.
 
@@ -21,8 +22,7 @@ import argparse, datetime, filecmp, io, json, os, re, shutil, subprocess, sys, u
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
-FOREVER_DB_4 = "https://raw.githubusercontent.com/foreverfraddons/forever-db/main/ForeverDB/ForeverDB_4.lua"
-FOREVER_DB_1 = "https://raw.githubusercontent.com/foreverfraddons/forever-db/main/ForeverDB/ForeverDB.lua"
+FOREVER_DB = "https://raw.githubusercontent.com/foreverfraddons/forever-db/main/ForeverDB/"
 FDBNET_MOD_ID = 1725334
 UA = {"User-Agent": "TrepDB-rebuild/1.0"}
 
@@ -50,6 +50,25 @@ def fdbnet_zip(scratch, local):
     with open(path, "wb") as out:
         out.write(get(url))
     return path, "%s (CurseForge file %d)" % (f.get("displayName") or f["fileName"], f["id"])
+
+
+def forever_db(scratch):
+    """Downloads every Lua file forever-db's TOC lists (its slicer moves tables between ForeverDB_N.lua files).
+    Returns the local paths in TOC order and forever-db's build date."""
+    toc = get(FOREVER_DB + "ForeverDB.toc").decode("utf-8", "replace")
+    names = [l.strip() for l in toc.splitlines() if re.fullmatch(r"[A-Za-z0-9_]+\.lua", l.strip())]
+    if not names:
+        sys.exit("forever-db's ForeverDB.toc lists no Lua files")
+    paths, build = [], "?"
+    for n in names:
+        path = os.path.join(scratch, "forever-db_" + n)
+        data = get(FOREVER_DB + n)
+        open(path, "wb").write(data)
+        paths.append(path)
+        m = re.search(rb'build="([^"]+)"', data[:2000])
+        if m and build == "?":
+            build = m.group(1).decode()
+    return paths, build
 
 
 def extract(zpath, member_suffix, dst):
@@ -109,16 +128,12 @@ def main():
     run([sys.executable, "-I", os.path.join(TOOLS, "gen_gather.py"), a.scratch, os.path.join(out, "Data_Nodes.lua"),
          os.path.join(TOOLS, "zone_names.lua")])
     # 2. Beasts: forever-db skin chances + ForeverDB.net beast spots.
-    fdb4 = os.path.join(a.scratch, "ForeverDB_4.lua")
-    open(fdb4, "wb").write(get(FOREVER_DB_4))
-    fdb1_head = get(FOREVER_DB_1)[:2000].decode("utf-8", "replace")
-    m = re.search(r'build="([^"]+)"', fdb1_head)
-    fdb_build = m.group(1) if m else "?"
+    fdb_files, fdb_build = forever_db(a.scratch)
     zpath, fdbnet_label = fdbnet_zip(a.scratch, a.fdbnet_zip)
     gather = os.path.join(a.scratch, "fdbnet_Gather.lua")
     extract(zpath, "ForeverDB/Data/Gather.lua", gather)
     bjson = os.path.join(a.scratch, "beasts.json")
-    run(["lua5.1", os.path.join(TOOLS, "dump_beasts.lua"), fdb4, gather, bjson])
+    run(["lua5.1", os.path.join(TOOLS, "dump_beasts.lua"), gather, bjson] + fdb_files)
     run([sys.executable, "-I", os.path.join(TOOLS, "gen_beasts.py"), a.scratch, bjson, os.path.join(out, "Data_Beasts.lua")])
 
     # 3. Compare with the files in the repository.

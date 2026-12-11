@@ -131,7 +131,7 @@ TrepDB is GPL-3.0 (LICENSE). Data sources, all fetched fresh on every rebuild:
 | --- | --- | --- |
 | Beast spots (`beastDB.mp`) | ForeverDB.net addon, `Data/Gather.lua` (CurseForge project 1725334, downloaded via the CurseForge Core API) | GPL-3.0 + section 7(b) attribution: keep the `-- Data: ForeverDB.net (https://foreverdb.net)` line in Data_Beasts.lua and credit "Data from ForeverDB.net (https://foreverdb.net)" |
 | Herb/ore spawns, up chance, respawns, yields, skins per level, Era frames | Polestar (github.com/fitzforge/polestar) `gathering-nodes.json`, `MapFrames.lua` | GPL-3.0 |
-| Skin chances, Forever respawns (`beastDB.skin`, `resp`) | forever-db (github.com/foreverfraddons/forever-db) `ForeverDB_4.lua`, from Drop Tables contributors (github.com/valcheffnet/DropTables) | GPL-3.0 / CC BY-SA 4.0 |
+| Skin chances, Forever respawns (`beastDB.skin`, `resp`) | forever-db (github.com/foreverfraddons/forever-db), every Lua file its `ForeverDB.toc` lists (the tables move between files), from Drop Tables contributors (github.com/valcheffnet/DropTables) | GPL-3.0 / CC BY-SA 4.0 |
 | Levels, ranks, Classic loot and spawns (`npc`, `spw`, `skinLoot`) | CMaNGOS classic-db | GPL-3.0 |
 | Herb/mining skill thresholds (`kinds[].r`) | warcraft.wiki.gg Forever herbalism and mining pages | CC BY-SA 4.0 |
 
