@@ -2,7 +2,7 @@
 ## Title: TrepDB
 ## Notes: Gathering data for TrepGathering: herb and ore spawns, routes, beasts to skin and their skin chances, rebuilt from open WoW Forever data.
 ## Author: TrepGaming
-## Version: 1.0.6
+## Version: 1.0.7
 ## Category: Professions
 ## X-Website: https://github.com/TrepGaming/TrepDB
 ## X-License: GPL-3.0 (data credits in NOTICE)
